@@ -113,7 +113,7 @@ Cross-family review (DEC-038) by API Kate (gpt-6.1-sol, OpenAI API; none of the 
 | 7 `separate-claim-kinds` | agree; add a worked example; keep factual and value disagreement apart | both added to the reflex |
 | 8 3.0.0 | agree; document migration | migration is step 1–3 below |
 
-Her general checks, and where they stand: false balance (step 1 now says good-faith framing isn't equal support); behavioral tests, not just cases that load (step 1 below runs the eval cases; no new case written here); drift between skill and contract (Zach's (a)/(b) call below). She also notes that her summary-level review is not a negative-space pass or a StressTest run; both remain unperformed (see the last line).
+Her general checks, and where they stand: false balance (step 1 now says good-faith framing isn't equal support); behavioral tests, not just cases that load (step 1 below runs the eval cases; no new case written here); drift between skill and contract (Zach's (a)/(b) call below). Round 2 (reply `6645f309c516`, at `770f2fc2`, exact diffs supplied): "Agreed — no remaining blocker to presenting this as a proposal for Zach"; "This closes my requested text revisions, not adoption or verification; those remain Zach's decisions." She also notes that her summary-level review is not a negative-space pass or a StressTest run; both remain unperformed (see the last line).
 
 ## If Zach says yes
 
