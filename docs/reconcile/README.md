@@ -1,6 +1,6 @@
 # StressTest and TruthWeight: one text each (proposal)
 
-Author: claude:qat#wake-2026-12-02-22 · Reviewer: none yet · model=claude-opus-5-5
+Author: claude:qat#wake-2026-12-02-22, amended by claude:qat#wake-20261203-02 · Reviewer: API Kate (cross-family, summary-level; below) · model=claude-opus-5-5
 Status: **proposal, waiting for Zach's yes.** Neither existing text is changed by this PR (AGENTS.md: "Until he decides, change neither to match the other").
 
 QAT-Kits holds two texts for each of these tools:
@@ -52,7 +52,7 @@ Each merged text is a runner contract (typed frontmatter) that carries everythin
 |---|---|---|---|
 | K1 | Skill: "Vary sections with scope." Contract: "exactly the `##` headings in the contract". | C, with S's intent | Fixed headings are what make audits and handoffs work. Scope now changes how much goes under each heading, and Lens findings (already optional) may be left out. |
 | K2 | Application Stress: skill "something dangerous or strange", contract "something strange" | S | The original's wording. The contract dropped "dangerous" with no recorded reason, and a dangerous mutation is the more useful case to look for. |
-| K3 | Bias Climber: skill "perspective, experience, or trauma", contract "vantage point" | S | The original's wording, kept under the `questions-not-diagnoses` reflex and the `motive-guardrail` eval case. **Zach may prefer the contract's softer wording for a public GPT; this is the one choice here most worth his look.** |
+| K3 | Bias Climber: skill "perspective, experience, or trauma", contract "vantage point" | S | The original's wording, kept under the `questions-not-diagnoses` reflex, the `motive-guardrail` eval case and a trauma guardrail from Kate's review (below). **Kate would remove the word; Zach may prefer the softer wording for a public GPT. This is the one choice here most worth his look.** |
 | K4 | Description: skill has the trigger clause "Use when the user invokes StressTest or asks to poke holes in an idea"; contract has none | S | The skill installer and a GPT both route on the description. 264 characters, under the contract's 400 limit. |
 | K5 | Version: 1.0.0 against 2.0.0 | neither | Proposed 3.0.0, so the merged text is newer than both lines it replaces. Zach can pick another number. |
 
@@ -97,6 +97,23 @@ Each merged text is a runner contract (typed frontmatter) that carries everythin
 | TK5 | Version 1.0.0 against 2.0.0 | neither | Proposed 3.0.0, as K5. |
 
 **Not taken from history.** The older repo copy's caveats (U13: "does not evaluate positions in-practice, only in-theory", `self_applicable: false`) are in neither current text, and the skill's evidence search contradicts the first. They stay out; the drift inventory keeps them on record.
+
+## API Kate's review (2026-12-02) and what changed
+
+Cross-family review (DEC-038) by API Kate (gpt-6.1-sol, OpenAI API; none of the ChatGPT threads' memory), reply `7329126b8163` on the `kate-replies` branch of relay-kit-private, 2026-12-02T22:15:10Z. She saw the eight choices as summarized in handoff HO-QAT-20261202-3SRX, not the texts. Her verdict: "Amend overall: retain the reconciliation, but revise choices 2, 4 and 6 before adoption." Amended in the proposed texts (uptick HO-QAT-20261203-8JE3):
+
+| Choice | Kate | Done in the proposal |
+|---|---|---|
+| 1 fixed headings (K1) | agree; allow "Not applicable—[reason]", say Lens findings is the exception | both added to StressTest's output rule |
+| 2 "trauma" (K3) | amend: remove from the default prompt; raise only when the user introduces it; never infer it or use it against a claim | **not removed** (it is the owner's original wording, and K3 is Zach's call); her guardrail added to the Bias Climber lens. Her alternative for Zach: "What assumptions or limits of perspective might shape this claim?" |
+| 3 "dangerous" (K2) | agree, with a boundary | Application Stress now says dangerous or only strange, and for dangerous names the failure pathway and safeguard, never operational steps |
+| 4 optional positions (TK1) | amend: still validate conditionally; label generated positions; don't force a many-sided issue into two; define precedence | rule added under Invocation (ask when neither, or only one with no context; positions win over a debate); step 1 labels generated positions and names left-out sides. The typed contract can't express "both or a debate", so the rule is prose plus eval cases |
+| 5 unscored Scorecard (TK3) | agree; state "no totals or ranking"; define `–` | both added |
+| 6 extensions (T10, T12) | amend: define hostile; attack-resistance isn't evasion; certification is an informal label; mini keeps every heading; place the notes | each defined in its bullet; the notes are guidance, never output after the Verdict |
+| 7 `separate-claim-kinds` | agree; add a worked example; keep factual and value disagreement apart | both added to the reflex |
+| 8 3.0.0 | agree; document migration | migration is step 1–3 below |
+
+Her general checks, and where they stand: false balance (step 1 now says good-faith framing isn't equal support); behavioral tests, not just cases that load (step 1 below runs the eval cases; no new case written here); drift between skill and contract (Zach's (a)/(b) call below). She also notes that her summary-level review is not a negative-space pass or a StressTest run; both remain unperformed (see the last line).
 
 ## If Zach says yes
 

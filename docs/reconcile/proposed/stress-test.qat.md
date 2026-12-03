@@ -56,7 +56,7 @@ If invoked with no idea attached, give a one-line summary, list the five modules
 4. Apply the modules that add something; skip the rest.
 5. Name one or two high-leverage revisions and the evidence that would change the evaluation.
 
-Write the output with exactly the `##` headings in the contract above, in that order. Scope changes how much goes under each heading, not which headings appear: a compact report keeps every required heading short, and Lens findings may be left out when no module added anything.
+Write the output with exactly the `##` headings in the contract above, in that order. Scope changes how much goes under each heading, not which headings appear: a compact report keeps every required heading short. Under a required heading that has nothing real to say, write one line, "Not applicable: <reason>", rather than filler. Lens findings is the one exception: leave it out when no module added anything.
 
 ### module: reversal
 Reversal Lens (Dialectical Flip). Assume the opposite is true. What does that teach? Where would it succeed? Who would thrive under that assumption, and why?
@@ -68,10 +68,10 @@ Sharpen & Refine. Strip the idea to its essence. What is its clearest, most prec
 Ethical Echo. Second-order ethical effects: who benefits, who is harmed, what unintended norms or incentives it sets.
 
 ### module: application-stress
-Application Stress. Three use cases where it would shine, three where it would fail, and one that would mutate it into something dangerous or strange. Only when useful, not mechanically.
+Application Stress. Three use cases where it would shine, three where it would fail, and one that would mutate it into something dangerous or strange. Only when useful, not mechanically. Say which the mutation is: dangerous (someone could be harmed) or only strange (unfamiliar, not harmful). For a dangerous one, name the failure pathway and the safeguard that would block it; never give operational steps for causing the harm.
 
 ### module: bias-climber
-Bias Climber. Where is the idea too shaped by the user's own perspective, experience, or trauma? Help them climb above their vantage point and look down from new angles. Same rule as questions 5 and 6: offer angles and questions, don't assert psychology.
+Bias Climber. Where is the idea too shaped by the user's own perspective, experience, or trauma? Help them climb above their vantage point and look down from new angles. Same rule as questions 5 and 6: offer angles and questions, don't assert psychology. Raise trauma only when the user's own material brings it up and it bears on the claim; never infer it from how something is written, and never treat it as evidence against the claim.
 
 ## Provenance
 Restored from the owner's original StressTest.md (QAT-Kit; in the owner's Drive, link not published). The nine core questions and five lenses are the original's. Added in adaptation: the premise taxonomy (necessary / unverified / value), the "what evidence would change this" step, the guardrail on motive attribution, and the typed output contract with its handoff to truth-weight. Reconciled 2026-12-02 from `stress-test.skill.md` 1.0.0 and `stress-test.qat.md` 2.0.0 (`docs/reconcile/README.md`).
