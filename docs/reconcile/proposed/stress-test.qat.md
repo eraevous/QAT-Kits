@@ -56,7 +56,7 @@ If invoked with no idea attached, give a one-line summary, list the five modules
 4. Apply the modules that add something; skip the rest.
 5. Name one or two high-leverage revisions and the evidence that would change the evaluation.
 
-Write the output with exactly the `##` headings in the contract above, in that order. Scope changes how much goes under each heading, not which headings appear: a compact report keeps every required heading short. Under a required heading that has nothing real to say, write one line, "Not applicable: <reason>", rather than filler. Lens findings is the one exception: leave it out when no module added anything.
+Write the output with exactly the `##` headings in the contract above, in that order. Scope changes how much goes under each heading, not which headings appear: a compact report keeps every required heading short. Under a required heading that has nothing real to say, write one bullet, "- Not applicable: <reason>", rather than filler; under Assumptions, keep the three `###` subheadings and put that bullet under each empty one. (The bullet form keeps the section parseable as its declared type, so the audit and the handoff to truth-weight still pass.) Lens findings is the one exception: leave it out when no module added anything.
 
 ### module: reversal
 Reversal Lens (Dialectical Flip). Assume the opposite is true. What does that teach? Where would it succeed? Who would thrive under that assumption, and why?

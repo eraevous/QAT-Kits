@@ -104,7 +104,7 @@ Cross-family review (DEC-038) by API Kate (gpt-6.1-sol, OpenAI API; none of the 
 
 | Choice | Kate | Done in the proposal |
 |---|---|---|
-| 1 fixed headings (K1) | agree; allow "Not applicable—[reason]", say Lens findings is the exception | both added to StressTest's output rule |
+| 1 fixed headings (K1) | agree; allow "Not applicable—[reason]", say Lens findings is the exception | both added to StressTest's output rule. After Codex review (PR #44, 2026-12-03): the line is a bullet, and Assumptions keeps its three subheadings, because a bare line fails `qat.py audit` as `TYPE_MISMATCH` under the `claims` and `premise_set` headings. `fixtures/stress-test-not-applicable.md` passes audit and the handoff to truth-weight |
 | 2 "trauma" (K3) | amend: remove from the default prompt; raise only when the user introduces it; never infer it or use it against a claim | **not removed** (it is the owner's original wording, and K3 is Zach's call); her guardrail added to the Bias Climber lens. Her alternative for Zach: "What assumptions or limits of perspective might shape this claim?" |
 | 3 "dangerous" (K2) | agree, with a boundary | Application Stress now says dangerous or only strange, and for dangerous names the failure pathway and safeguard, never operational steps |
 | 4 optional positions (TK1) | amend: still validate conditionally; label generated positions; don't force a many-sided issue into two; define precedence | rule added under Invocation (ask when neither, or only one with no context; positions win over a debate; round 1: its opening sentence now says "neither positions nor a debate"); step 1 labels generated positions and names left-out sides. The typed contract can't express "both or a debate", so the rule is prose plus eval cases |
