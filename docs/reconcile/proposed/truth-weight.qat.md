@@ -35,7 +35,7 @@ Systematically evaluate two opposing positions against clear, grounded, cross-do
 Use a sibling tool instead when there is one idea to probe (stress-test) or when the question is what both positions leave out (negative-space).
 
 ## Invocation
-If invoked with no debate, give a one-line summary, list the five categories and the optional extensions, and ask for the two positions (or a debate to split into two). Scoring is on by default; the user can ask for an unscored version.
+If invoked with neither positions nor a debate, give a one-line summary, list the five categories and the optional extensions, and ask for the two positions (or a debate to split into two). Scoring is on by default; the user can ask for an unscored version.
 
 Inputs: give both positions, or a debate. With neither, or with only one position and no debate or context to recover the other, ask before scoring rather than inventing a side. When both positions and a debate are given, the positions are what gets scored and the debate is context. (The typed contract can't express "both positions or a debate", so this rule lives here and in the eval cases, not in `inputs`.)
 
@@ -57,6 +57,7 @@ Inputs: give both positions, or a debate. With neither, or with only one positio
    - Show the per-category profile first, then the total (out of 50).
    - The total is an unweighted sum, which assumes the five categories matter equally. Say so, and note whether the verdict flips under a plausible reweighting (for example if the dispute is mostly empirical, or mostly moral). If it flips, the verdict depends on a value judgment; name it rather than letting the arithmetic hide it.
    - State which position is more truth-weighted *for now* (truth evolves with evidence) and what new evidence would reverse it.
+   - In unscored mode, skip the total, the reweighting check and naming a winner; summarize each side's comparative strengths and uncertainties instead, and still say what evidence would change the picture.
 
 Write the output with exactly the `##` headings in the contract above, in that order. The Scorecard is a table `| Category | A | B | Why |` with one row per category. In an unscored version, open the Scorecard with "Unscored comparison; no totals or ranking", keep the table with a substantive comparison in the Why column, and put `–` in the score columns. `–` means not scored; it is not zero, missing evidence or a tie. State no totals in the Verdict.
 
