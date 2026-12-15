@@ -538,100 +538,93 @@ def validate_eval(cfg, eval_path: Path) -> None:
                     raise ConfigError(f"{at}: bad pattern ({e})")
 
 
-def run_eval(eval_path: Path, out_dir: Path, registry, judgments_path: Path | None = None) -> Report:
+CHECK_KINDS = ("must_include", "must_avoid")
+
+
+def _judged_checks(case: dict) -> list[tuple[str, int, str]]:
+    """(kind, n, judge text) for a case's judged checks, numbered from 1 within each kind;
+    a judgments file keys its entries by (case, kind, n)."""
+    out = []
+    for kind in CHECK_KINDS:
+        texts = [chk["judge"] for chk in case.get(kind, []) if "judge" in chk]
+        out += [(kind, n, text) for n, text in enumerate(texts, 1)]
+    return out
+
+
+def _read_output(f: Path) -> tuple[str, str]:
+    """(sha256 of the bytes as saved, the text with universal newlines as read_text() gives it)."""
     try:
-        cfg = yaml.safe_load(read_text(eval_path, "eval file"))
-    except yaml.YAMLError as e:
-        raise ConfigError(f"eval file {eval_path}: {e}")
-    validate_eval(cfg, eval_path)
-    if cfg["tool"] not in registry:
-        raise ConfigError(f"eval file {eval_path}: unknown tool {cfg.get('tool')!r}; known: {', '.join(registry)}")
-    spec = require_usable(registry[cfg["tool"]])
-    judgments = load_judgments(judgments_path)
-    r = Report()
-    judge = []
-    rows = []
-    known = set()                                # (case, kind, check) that exist in this eval
-    cases = cfg.get("cases") or []
-    if not cases:
-        r.gap("EVAL_INCOMPLETE", f"{eval_path.name}: no cases selected")
-    for case in cases:
-        cid = case["id"]
-        f = out_dir / f"{cid}.md"
-        n = {"must_include": 0, "must_avoid": 0}
-        judged_here = []
-        for kind in ("must_include", "must_avoid"):
-            for chk in case.get(kind, []):
-                if "judge" in chk:
-                    n[kind] += 1
-                    known.add((cid, kind, n[kind]))
-                    judged_here.append((kind, n[kind], chk["judge"]))
-        if not f.exists():
-            r.gap("EVAL_INCOMPLETE", f"{cid}: no output file {f.name}; skipped")
-            rows.append((cid, "SKIP"))
+        raw = f.read_bytes()
+    except OSError as e:
+        raise ConfigError(f"output {f}: {e}")
+    try:
+        md = raw.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+    except UnicodeDecodeError as e:
+        raise ConfigError(f"{f}: not UTF-8 ({e})")
+    return hashlib.sha256(raw).hexdigest(), md
+
+
+def _check_patterns(spec: Spec, case: dict, md: str, r: Report) -> int:
+    """Run a case's pattern checks on one output; report each failure and return how many failed."""
+    cid, fails = case["id"], 0
+    sections = {_norm(h): b for h, b in split_sections(md).items()}
+    for kind in CHECK_KINDS:
+        for chk in case.get(kind, []):
+            if "judge" in chk:
+                continue
+            scope = md
+            if "section" in chk:
+                head = spec.meta["outputs"].get(chk["section"], {}).get("heading", chk["section"])
+                scope = sections.get(_norm(head), "")
+            hit = re.search(chk["pattern"], scope, re.I | re.M) is not None
+            if hit != (kind == "must_include"):
+                fails += 1
+                where = f" in {chk['section']}" if "section" in chk else ""
+                verb = "missing" if kind == "must_include" else "present"
+                r.err("EVAL_FAIL", f"{cid}: /{chk['pattern']}/ {verb}{where} — {chk.get('why', '')}".rstrip(" —"))
+    return fails
+
+
+def _stale(j: dict | None, digest: str, text: str) -> str | None:
+    """Why a judged check counts as ungraded despite its judgment, or None if the judgment applies."""
+    if j is None:
+        return "judged check has no recorded judgment"
+    if j["output_sha256"] != digest:
+        return (f"judgment is for a different output "
+                f"(sha256 {j['output_sha256'][:12]}, file is {digest[:12]}); regrade it")
+    if j["criterion_sha256"] != criterion_sha256(text):
+        return ("judgment is for a different criterion "
+                "(the judge: text changed or the checks were reordered); regrade it")
+    return None
+
+
+def _apply_judgments(cid, judged, judgments, digest, r: Report, judge: list) -> tuple[int, int]:
+    """Report each judged check from its recorded judgment; append (label, text, grade or None)
+    to `judge` for printing. Returns (failed, ungraded)."""
+    fails = ungraded = 0
+    for kind, i, text in judged:
+        label = f"{cid} {kind}#{i}"
+        j = judgments.get((cid, kind, i))
+        stale = _stale(j, digest, text)
+        if stale:
+            ungraded += 1
+            judge.append((label, text, None))
+            r.gap("EVAL_INCOMPLETE", f"{label}: {stale}")
             continue
-        try:
-            raw = f.read_bytes()
-        except OSError as e:
-            raise ConfigError(f"output {f}: {e}")
-        digest = hashlib.sha256(raw).hexdigest()
-        try:
-            # hash the bytes as saved; check the text with universal newlines, as read_text() did
-            md = raw.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
-        except UnicodeDecodeError as e:
-            raise ConfigError(f"{f}: not UTF-8 ({e})")
-        ar, payload = audit_output(spec, md)
-        r.extend(ar, prefix=f"{cid}: ")
-        fails = len(ar.errors)
-        ungraded = 0
-        sections = {_norm(h): b for h, b in split_sections(md).items()}
-        for kind in ("must_include", "must_avoid"):
-            for chk in case.get(kind, []):
-                if "judge" in chk:
-                    continue
-                scope = md
-                if "section" in chk:
-                    head = spec.meta["outputs"].get(chk["section"], {}).get("heading", chk["section"])
-                    scope = sections.get(_norm(head), "")
-                hit = re.search(chk["pattern"], scope, re.I | re.M) is not None
-                if hit != (kind == "must_include"):
-                    fails += 1
-                    where = f" in {chk['section']}" if "section" in chk else ""
-                    verb = "missing" if kind == "must_include" else "present"
-                    r.err("EVAL_FAIL", f"{cid}: /{chk['pattern']}/ {verb}{where} — {chk.get('why', '')}".rstrip(" —"))
-        for kind, i, text in judged_here:
-            label = f"{cid} {kind}#{i}"
-            j = judgments.get((cid, kind, i))
-            stale = None                         # why this check counts as ungraded, if it does
-            if j is None:
-                stale = "judged check has no recorded judgment"
-            elif j["output_sha256"] != digest:
-                stale = (f"judgment is for a different output "
-                         f"(sha256 {j['output_sha256'][:12]}, file is {digest[:12]}); regrade it")
-            elif j["criterion_sha256"] != criterion_sha256(text):
-                stale = ("judgment is for a different criterion "
-                         "(the judge: text changed or the checks were reordered); regrade it")
-            if stale:
-                ungraded += 1
-                judge.append((label, text, None))
-                r.gap("EVAL_INCOMPLETE", f"{label}: {stale}")
-            else:
-                own = " (grader is the output's author; provisional)" if j["grader_is_author"] else ""
-                judge.append((label, text, f"{j['verdict']} by {j['grader']}{own}: {j['reason']}"))
-                if j["verdict"] == "FAIL":
-                    fails += 1
-                    r.err("EVAL_FAIL", f"{label}: judged FAIL by {j['grader']}{own} — {j['reason']}")
-                elif j["grader_is_author"]:
-                    ungraded += 1
-                    r.gap("EVAL_INCOMPLETE", f"{label}: PASS by the output's author is provisional; "
-                          "needs an independent grader")
-        status = f"FAIL ({fails})" if fails else "PASS"
-        if ungraded:
-            status += f", {ungraded} judged ungraded"
-        rows.append((cid, status))
-    for key in sorted(set(judgments) - known):
-        raise ConfigError(f"judgments file {judgments_path}: no judged check {key[0]} {key[1]}#{key[2]} in {eval_path.name}")
-    print(f"Eval: {cfg['tool']} — {eval_path.name}")
+        own = " (grader is the output's author; provisional)" if j["grader_is_author"] else ""
+        judge.append((label, text, f"{j['verdict']} by {j['grader']}{own}: {j['reason']}"))
+        if j["verdict"] == "FAIL":
+            fails += 1
+            r.err("EVAL_FAIL", f"{label}: judged FAIL by {j['grader']}{own} — {j['reason']}")
+        elif j["grader_is_author"]:
+            ungraded += 1
+            r.gap("EVAL_INCOMPLETE", f"{label}: PASS by the output's author is provisional; "
+                  "needs an independent grader")
+    return fails, ungraded
+
+
+def _print_eval(tool: str, eval_path: Path, rows: list, judge: list) -> None:
+    print(f"Eval: {tool} — {eval_path.name}")
     for cid, status in rows:
         print(f"  {cid:<28} {status}")
     pending = [(label, text) for label, text, got in judge if got is None]
@@ -646,6 +639,47 @@ def run_eval(eval_path: Path, out_dir: Path, registry, judgments_path: Path | No
         for label, text in pending:
             print(f"  [{label}] (criterion_sha256 {criterion_sha256(text)}) {text}")
     print()
+
+
+def run_eval(eval_path: Path, out_dir: Path, registry, judgments_path: Path | None = None) -> Report:
+    try:
+        cfg = yaml.safe_load(read_text(eval_path, "eval file"))
+    except yaml.YAMLError as e:
+        raise ConfigError(f"eval file {eval_path}: {e}")
+    validate_eval(cfg, eval_path)
+    if cfg["tool"] not in registry:
+        raise ConfigError(f"eval file {eval_path}: unknown tool {cfg.get('tool')!r}; known: {', '.join(registry)}")
+    spec = require_usable(registry[cfg["tool"]])
+    judgments = load_judgments(judgments_path)
+    r = Report()
+    judge = []                                   # (label, criterion, grade text or None if ungraded)
+    rows = []                                    # (case id, status)
+    known = set()                                # (case, kind, check) that exist in this eval
+    cases = cfg.get("cases") or []
+    if not cases:
+        r.gap("EVAL_INCOMPLETE", f"{eval_path.name}: no cases selected")
+    for case in cases:
+        cid = case["id"]
+        judged = _judged_checks(case)
+        known.update((cid, kind, i) for kind, i, _ in judged)
+        f = out_dir / f"{cid}.md"
+        if not f.exists():
+            r.gap("EVAL_INCOMPLETE", f"{cid}: no output file {f.name}; skipped")
+            rows.append((cid, "SKIP"))
+            continue
+        digest, md = _read_output(f)
+        ar, _ = audit_output(spec, md)
+        r.extend(ar, prefix=f"{cid}: ")
+        fails = len(ar.errors) + _check_patterns(spec, case, md, r)
+        judged_fails, ungraded = _apply_judgments(cid, judged, judgments, digest, r, judge)
+        fails += judged_fails
+        status = f"FAIL ({fails})" if fails else "PASS"
+        if ungraded:
+            status += f", {ungraded} judged ungraded"
+        rows.append((cid, status))
+    for key in sorted(set(judgments) - known):
+        raise ConfigError(f"judgments file {judgments_path}: no judged check {key[0]} {key[1]}#{key[2]} in {eval_path.name}")
+    _print_eval(cfg["tool"], eval_path, rows, judge)
     return r
 
 # ---------------------------------------------------------------------------
